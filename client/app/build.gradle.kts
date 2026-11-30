@@ -15,7 +15,8 @@ android {
         targetSdk = 37
         versionCode = 7
         versionName = "4.1"
-        buildConfigField("String", "PVP_SERVER_URL", "\"wss://solar-maple-1196.a.tuna.free/ws\"")
+        buildConfigField("String", "PVP_SERVER_URL", "\"ws://192.168.1.123:8080\"")
+
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

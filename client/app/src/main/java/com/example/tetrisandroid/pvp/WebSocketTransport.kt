@@ -35,13 +35,19 @@ class WebSocketTransport(private val serverUrl: String) : PvpTransport {
 
     private var lastSentScore = 0
 
-    // --- Методы для ручного управления комнатой (используются в PvpRoomScreen) ---
+    private var _connected = false
+
+    /** Состояние соединения (для TetrisScreen, если нужно). */
+    val isConnected: Boolean get() = _connected
+
+    // --- Методы для ручного управления комнатой ---
     fun createRoom(roomId: String, name: String, startLevel: Int = 1, enableGarbage: Boolean = true) {
         sendRaw(JSONObject().apply {
             put("type", "create_room")
             put("roomId", roomId)
             put("name", name)
             put("startLevel", startLevel)
+            put("enableGarbage", enableGarbage)
         })
     }
 
@@ -143,8 +149,6 @@ class WebSocketTransport(private val serverUrl: String) : PvpTransport {
     }
 
     // --- Вспомогательные ---
-    private var _connected = false
-
     private fun sendRaw(json: JSONObject) {
         val payload = json.toString()
         val ws = webSocket
@@ -156,8 +160,14 @@ class WebSocketTransport(private val serverUrl: String) : PvpTransport {
     }
 
     private fun parse(text: String) {
-        val json = JSONObject(text)
-        when (val type = json.getString("type")) {
+        // Сервер всегда шлёт валидный JSON, но лучше не ронять поток при сбое
+        val json = try {
+            JSONObject(text)
+        } catch (e: Exception) {
+            Log.e(TAG, "bad json: $text", e)
+            return
+        }
+        when (val type = json.optString("type")) {
             "room_created" -> _events.tryEmit(PvpEvent.RoomCreated(json.optString("roomId")))
             "joined" -> _events.tryEmit(
                 PvpEvent.Joined(
@@ -170,7 +180,8 @@ class WebSocketTransport(private val serverUrl: String) : PvpTransport {
             "start" -> _events.tryEmit(
                 PvpEvent.Start(
                     seed = json.optLong("seed"),
-                    startLevel = json.optInt("startLevel", 1)
+                    startLevel = json.optInt("startLevel", 1),
+                    enableGarbage = json.optBoolean("enableGarbage", true)
                 )
             )
             "opponent_score" -> _events.tryEmit(
@@ -186,6 +197,7 @@ class WebSocketTransport(private val serverUrl: String) : PvpTransport {
             "opponent_win" -> _events.tryEmit(PvpEvent.OpponentWin)
             "opponent_disconnected" -> _events.tryEmit(PvpEvent.OpponentDisconnected)
             "error" -> _events.tryEmit(PvpEvent.Error(json.optString("message")))
+            else -> Log.w(TAG, "unknown event type: $type")
         }
     }
 }
