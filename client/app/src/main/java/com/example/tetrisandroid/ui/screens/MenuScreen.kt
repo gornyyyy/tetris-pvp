@@ -148,6 +148,7 @@ fun MenuScreen(
             audioSettings = audioSettings,
             currentTheme = themeType,
             keepFallenColor = keepFallenColor,
+            statsStorage = statsStorage,
             onThemeChange = { themeType = it; gameSettings.themeType = it },
             onLightThemeChange = { isLightTheme = it; gameSettings.isLightTheme = it },
             onHighlightChange = { highlightColumn = it; gameSettings.highlightColumn = it },
