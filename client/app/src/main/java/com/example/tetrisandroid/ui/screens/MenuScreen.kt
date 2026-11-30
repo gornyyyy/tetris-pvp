@@ -325,6 +325,7 @@ fun MenuScreen(
                 TextButton(
                     onClick = {
                         gameSettings.clearAuth()
+                        statsStorage.resetAllStats()
                         isLoggedIn = false
                         showLogoutDialog = false
                     }

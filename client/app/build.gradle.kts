@@ -15,8 +15,8 @@ android {
         applicationId = "com.example.tetrisandroid"
         minSdk = 24
         targetSdk = 37
-        versionCode = 7
-        versionName = "4.1"
+        versionCode = 8
+        versionName = "5.0"
         buildConfigField("String", "PVP_SERVER_URL", "\"ws://192.168.1.123:8080\"")
 
 
