@@ -45,7 +45,7 @@ fun PvpLocalHostSection(
                     isHost = true,
                     tcpPort = 8988,
                     startLevel = startLevel,
-                    playerName = name.trim(),
+                    nickname = name.trim(),
                     enableGarbage = enableGarbage
                 )
                 t.connect()

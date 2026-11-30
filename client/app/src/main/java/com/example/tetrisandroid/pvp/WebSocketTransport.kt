@@ -41,22 +41,29 @@ class WebSocketTransport(private val serverUrl: String) : PvpTransport {
     val isConnected: Boolean get() = _connected
 
     // --- Методы для ручного управления комнатой ---
-    fun createRoom(roomId: String, name: String, startLevel: Int = 1, enableGarbage: Boolean = true) {
+    fun createRoom(roomId: String, username: String, nickname: String, startLevel: Int = 1, enableGarbage: Boolean = true, isPrivate: Boolean = false) {
         sendRaw(JSONObject().apply {
             put("type", "create_room")
             put("roomId", roomId)
-            put("name", name)
+            put("username", username)
+            put("name", nickname)
             put("startLevel", startLevel)
             put("enableGarbage", enableGarbage)
+            put("isPrivate", isPrivate)
         })
     }
 
-    fun joinRoom(roomId: String, name: String) {
+    fun joinRoom(roomId: String, username: String, nickname: String) {
         sendRaw(JSONObject().apply {
             put("type", "join")
             put("roomId", roomId)
-            put("name", name)
+            put("username", username)
+            put("name", nickname)
         })
+    }
+
+    fun sendGetRooms() {
+        sendRaw(JSONObject().put("type", "get_rooms"))
     }
 
     // --- Реализация PvpTransport ---
@@ -168,6 +175,25 @@ class WebSocketTransport(private val serverUrl: String) : PvpTransport {
             return
         }
         when (val type = json.optString("type")) {
+            "rooms_list" -> {
+                val roomsArray = json.optJSONArray("rooms")
+                val list = mutableListOf<PvpEvent.RoomInfo>()
+                for (i in 0 until (roomsArray?.length() ?: 0)) {
+                    val r = roomsArray?.optJSONObject(i)
+                    if (r != null) {
+                        list.add(
+                            PvpEvent.RoomInfo(
+                                roomId = r.optString("roomId"),
+                                creator = r.optString("creator"),
+                                startLevel = r.optInt("startLevel", 1),
+                                garbageEnabled = r.optBoolean("garbageEnabled", true),
+                                players = r.optInt("players", 0)
+                            )
+                        )
+                    }
+                }
+                _events.tryEmit(PvpEvent.RoomsList(list))
+            }
             "room_created" -> _events.tryEmit(PvpEvent.RoomCreated(json.optString("roomId")))
             "joined" -> _events.tryEmit(
                 PvpEvent.Joined(

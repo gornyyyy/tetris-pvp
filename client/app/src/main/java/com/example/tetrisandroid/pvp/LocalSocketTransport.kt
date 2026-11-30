@@ -19,7 +19,8 @@ class LocalSocketTransport(
     private val hostIp: String? = null,
     private val tcpPort: Int = 8988,
     private val startLevel: Int = 1,
-    private val playerName: String = "Игрок",
+    private val username: String = "anon",
+    private val nickname: String = "Игрок",
     private val enableGarbage: Boolean = true
 ) : PvpTransport {
 
@@ -125,7 +126,6 @@ class LocalSocketTransport(
         if (writer != null) sendRaw(JSONObject().put("type", "ready"))
     }
 
-    /** ✅ Старт только когда оба в игровой комнате. Решает только хост (у него есть сокет клиента). */
     private fun maybeStart() {
         if (!isHost || startSent || !localReady || !remoteReady) return
         startSent = true
@@ -134,7 +134,7 @@ class LocalSocketTransport(
             put("type", "start")
             put("seed", seed)
             put("startLevel", startLevel)
-            put("opponentName", playerName)
+            put("opponentName", nickname)
             put("enableGarbage", enableGarbage)
         })
         _events.tryEmit(PvpEvent.Start(seed, startLevel, enableGarbage))
@@ -197,7 +197,8 @@ class LocalSocketTransport(
                 val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
                 sendRaw(JSONObject().apply {
                     put("type", "hello")
-                    put("name", playerName)
+                    put("username", username)
+                    put("name", nickname)
                 })
                 sendReadyMessage()
 
@@ -225,7 +226,8 @@ class LocalSocketTransport(
                 _events.tryEmit(PvpEvent.Joined("", "p2", true, name))
                 sendRaw(JSONObject().apply {
                     put("type", "hello_reply")
-                    put("name", playerName)
+                    put("username", username)
+                    put("name", nickname)
                 })
             }
 
@@ -283,7 +285,6 @@ class LocalSocketTransport(
 
     override fun sendLineClear(lines: Int) {
         val garbageLines = (lines - 1).coerceAtLeast(0)
-
         sendRaw(JSONObject().apply {
             put("type", "line_clear")
             put("lines", garbageLines)

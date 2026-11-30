@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
@@ -11,6 +12,8 @@ import com.example.tetrisandroid.audio.GameAudioManager
 import com.example.tetrisandroid.data.*
 import com.example.tetrisandroid.game.*
 import com.example.tetrisandroid.model.PlayerAction
+import com.example.tetrisandroid.network.OfflineStatsManager
+import com.example.tetrisandroid.network.TetrisApiClient
 import com.example.tetrisandroid.pvp.LocalSocketTransport
 import com.example.tetrisandroid.pvp.PvpEvent
 import com.example.tetrisandroid.pvp.PvpTransport
@@ -23,7 +26,10 @@ import com.example.tetrisandroid.ui.game.PvpGameInfoPanel
 import com.example.tetrisandroid.ui.game.UiState
 import com.example.tetrisandroid.ui.game.darken
 import com.example.tetrisandroid.ui.theme.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class PvpMatchStatus { PLAYING, WAITING_OPPONENT, WINNER, LOSER }
 
@@ -114,6 +120,8 @@ fun TetrisScreen(
     val textColor = if (isLightTheme) LightText else DarkText
     val mutedColor = if (isLightTheme) LightMuted else DarkMuted
 
+    val context = LocalContext.current
+
     var uiState by remember {
         mutableStateOf(
             UiState(
@@ -154,6 +162,26 @@ fun TetrisScreen(
             statsSaved = true
             val won = (game as? GameWithFinish)?.isWon == true
             statsStorage.saveResult(mode.id, game.score, game.level, game.linesClearedTotal, won)
+
+            if (!gameSettings.username.isNullOrEmpty()) {
+                val offlineManager = OfflineStatsManager(context)
+                offlineManager.savePendingStat(mode.id, game.score, game.level, won)
+
+                CoroutineScope(Dispatchers.IO).launch {
+                    val apiClient = TetrisApiClient(context)
+                    val pendingStats = offlineManager.getPendingStats()
+                    if (pendingStats.isNotEmpty()) {
+                        val records = pendingStats.map {
+                            TetrisApiClient.GameStatRecord(it.modeId, it.score, it.level, it.isWin)
+                        }
+                        val result = apiClient.syncStats(gameSettings.username, records)
+                        if (result.isSuccess) {
+                            offlineManager.clearPendingStats()
+                        }
+                    }
+                }
+            }
+
             bestScore = statsStorage.getBestScore(mode.id)
             bestLevel = statsStorage.getBestLevel(mode.id)
             audioManager.stopMusic()
@@ -182,7 +210,7 @@ fun TetrisScreen(
 
         if (transport is WebSocketTransport && roomId != null) {
             transport.connect()
-            transport.joinRoom(roomId, playerName)
+            transport.joinRoom(roomId, gameSettings.username, playerName)
         }
 
         transport.sendReady()
@@ -191,7 +219,7 @@ fun TetrisScreen(
             when (event) {
                 is PvpEvent.Connected -> {
                     if (transport is WebSocketTransport && roomId != null) {
-                        transport.joinRoom(roomId, playerName)
+                        transport.joinRoom(roomId, gameSettings.username, playerName)
                     }
                 }
                 is PvpEvent.Joined -> {
@@ -274,6 +302,9 @@ fun TetrisScreen(
                     is PvpEvent.AddGarbage -> {
                         (game as? GameCompetitive)?.receiveGarbage(event.lines)
                         refreshUi()
+                    }
+                    is PvpEvent.RoomsList -> {
+                        /* Игнорируем, это событие используется только в PvpRoomScreen для списка комнат */
                     }
                 }
             }

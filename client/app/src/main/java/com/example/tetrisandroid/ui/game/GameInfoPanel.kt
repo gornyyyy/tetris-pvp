@@ -81,19 +81,17 @@ fun GameInfoPanel(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        if (state.isRunning && !isPaused) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .background(buttonColor, RoundedCornerShape(12.dp))
-                    .pointerInput(Unit) {
-                        detectTapGestures(onTap = { onPause() })
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("| |", color = textColor, style = MaterialTheme.typography.titleMedium)
-            }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .background(buttonColor, RoundedCornerShape(12.dp))
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { onPause() })
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("| |", color = textColor, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

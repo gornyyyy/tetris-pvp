@@ -42,6 +42,13 @@ fun PvpRoomScreen(
     var name by remember { mutableStateOf(gameSettings.username) }
     var localMode by remember { mutableStateOf(LocalPvpMode.ONLINE) }
     val nameValid = name.trim().length in 2..16
+    var username by remember { mutableStateOf(gameSettings.username) }
+    var nickname by remember {
+        mutableStateOf(
+            gameSettings.nickname.ifEmpty { gameSettings.username }
+        )
+    }
+    var isPrivateRoom by remember { mutableStateOf(false) }
 
     var startLevel by remember { mutableStateOf(1) }
     var enableGarbage by remember { mutableStateOf(true) }
@@ -98,10 +105,10 @@ fun PvpRoomScreen(
         Spacer(Modifier.height(24.dp))
 
         OutlinedTextField(
-            value = name,
+            value = nickname,
             onValueChange = {
-                name = it.take(16)
-                gameSettings.username = name
+                nickname = it.take(16)
+                gameSettings.nickname = nickname
             },
             label = { Text("Ваш ник") },
             singleLine = true,
@@ -190,6 +197,21 @@ fun PvpRoomScreen(
                         )
                     )
                 }
+
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = muted.copy(alpha = 0.3f))
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Закрытая комната", color = txt, style = MaterialTheme.typography.bodyMedium)
+                    Switch(
+                        checked = isPrivateRoom,
+                        onCheckedChange = { isPrivateRoom = it }
+                    )
+                }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -226,10 +248,12 @@ fun PvpRoomScreen(
                 btnColor = btn,
                 txtColor = txt,
                 mutedColor = muted,
-                name = name,
-                nameValid = nameValid,
+                username = username,
+                nickname = nickname,
+                nameValid = nickname.trim().length in 2..16,
                 startLevel = startLevel,
                 enableGarbage = enableGarbage,
+                isPrivate = isPrivateRoom,
                 onStartGameWithTransport = onStartGameWithTransport
             )
 
@@ -237,7 +261,7 @@ fun PvpRoomScreen(
                 btnColor = btn,
                 txtColor = txt,
                 mutedColor = muted,
-                name = name,
+                name = nickname,
                 nameValid = nameValid,
                 startLevel = startLevel,
                 enableGarbage = enableGarbage,
@@ -249,7 +273,7 @@ fun PvpRoomScreen(
                 btnColor = btn,
                 txtColor = txt,
                 mutedColor = muted,
-                name = name,
+                name = nickname,
                 nameValid = nameValid,
                 roomDiscovery = roomDiscovery,
                 onStartGameWithTransport = onStartGameWithTransport

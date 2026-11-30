@@ -16,6 +16,10 @@ class GameSettings(context: Context) {
         get() = prefs.getString("username", "") ?: ""
         set(value) = prefs.edit().putString("username", value).apply()
 
+    var nickname: String
+        get() = prefs.getString("nickname", "") ?: ""
+        set(value) { prefs.edit().putString("nickname", value).apply() }
+
     var lastGameMode: GameMode
         get() = GameMode.values().firstOrNull { it.id == prefs.getString("last_game_mode", "classic") } ?: GameMode.CLASSIC
         set(value) = prefs.edit().putString("last_game_mode", value.id).apply()
@@ -35,4 +39,11 @@ class GameSettings(context: Context) {
     var keepFallenColor: Boolean
         get() = prefs.getBoolean("keep_fallen_color", true)
         set(value) = prefs.edit().putBoolean("keep_fallen_color", value).apply()
+
+    fun clearAuth() {
+        prefs.edit()
+            .remove("username")
+            .remove("nickname")
+            .apply()
+    }
 }

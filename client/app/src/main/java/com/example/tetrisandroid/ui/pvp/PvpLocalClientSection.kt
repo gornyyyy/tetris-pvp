@@ -78,7 +78,7 @@ fun PvpLocalClientSection(
                         isHost = false,
                         hostIp = ip,
                         tcpPort = 8988,
-                        playerName = name.trim()
+                        nickname = name.trim()
                     )
                     val isUp = transport.ping(ip, 3000)
                     if (!isUp) {
@@ -177,7 +177,7 @@ fun PvpLocalClientSection(
                                         isHost = false,
                                         hostIp = room.ip,
                                         tcpPort = room.port,
-                                        playerName = name.trim()
+                                        nickname = name.trim()
                                     )
                                     transport.connect()
                                     onStartGameWithTransport(transport, null, name.trim(), startLevel, enableGarbage)

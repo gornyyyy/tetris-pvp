@@ -14,11 +14,15 @@ import com.example.tetrisandroid.data.PatchNote
 import com.example.tetrisandroid.data.VersionHandler
 import com.example.tetrisandroid.data.getUpdateNotes
 import com.example.tetrisandroid.game.GameMode
+import com.example.tetrisandroid.network.TetrisApiClient
 import com.example.tetrisandroid.pvp.PvpTransport
 import com.example.tetrisandroid.ui.screens.MenuScreen
 import com.example.tetrisandroid.ui.screens.PvpRoomScreen
 import com.example.tetrisandroid.ui.screens.TetrisScreen
 import com.example.tetrisandroid.ui.theme.TetrisAndroidTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 sealed interface Screen {
     object Menu : Screen
@@ -42,7 +46,11 @@ class MainActivity : ComponentActivity() {
         versionHandler.saveCurrentVersionIfFirstRun()
 
         val statsStorage = GameStatsStorage(applicationContext)
-        val gameSettings = GameSettings(applicationContext)
+        val gameSettings = GameSettings(this)
+        val apiClient = TetrisApiClient(this)
+        CoroutineScope(Dispatchers.IO).launch {
+            apiClient.updateServerUrlFromGist()
+        }
         val layoutSettings = LayoutSettings(applicationContext)
         val audioSettings = AudioSettings(applicationContext)
 

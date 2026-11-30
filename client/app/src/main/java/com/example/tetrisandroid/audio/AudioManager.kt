@@ -65,6 +65,11 @@ class GameAudioManager(
     }
 
     private fun playMusicTrack(resId: Int) {
+        if (resId == 0) {
+            android.util.Log.w("GameAudioManager", "Попытка воспроизвести музыку с неверным ID ресурса (0). Игнорирую.")
+            return
+        }
+
         stopMusic()
         musicPlayer = MediaPlayer.create(context, resId)?.apply {
             setVolume(calculateMusicVolume(), calculateMusicVolume())
@@ -139,22 +144,27 @@ class GameAudioManager(
      * - Исключаем повтор предыдущего трека
      */
     private fun chooseGameTrack(level: Int): Int {
+        val actualLevel = level.coerceAtLeast(1)
+
         val availableTracks = mutableListOf<Int>()
 
         if (Random.nextInt(100) < 5) {
-            if (level in 2..18) {
+            if (actualLevel in 2..18) {
                 availableTracks.add(R.raw.music_menu)
                 availableTracks.add(R.raw.music_menu_2)
-            } else if (level >= 2) {
+            } else if (actualLevel >= 2) {
                 availableTracks.add(R.raw.music_menu)
+            } else {
+                availableTracks.add(R.raw.music_playtime_slow)
+                availableTracks.add(R.raw.music_playtime)
             }
         } else {
             when {
-                level in 1..7 -> {
+                actualLevel in 1..7 -> {
                     availableTracks.add(R.raw.music_playtime_slow)
                     availableTracks.add(R.raw.music_playtime)
                 }
-                level in 8..19 -> {
+                actualLevel in 8..19 -> {
                     availableTracks.add(R.raw.music_playtime_mid)
                     availableTracks.add(R.raw.music_playtime)
                 }
@@ -168,7 +178,7 @@ class GameAudioManager(
             availableTracks.remove(lastGameTrack)
         }
 
-        return availableTracks.randomOrNull() ?: lastGameTrack
+        return availableTracks.randomOrNull() ?: R.raw.music_playtime
     }
 
     fun playDialogMusic(isWin: Boolean, isHighScore: Boolean) {

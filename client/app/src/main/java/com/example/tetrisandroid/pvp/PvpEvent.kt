@@ -13,6 +13,15 @@ sealed class PvpEvent {
         val opponentName: String?
     ) : PvpEvent()
 
+    data class RoomsList(val rooms: List<RoomInfo>) : PvpEvent()
+
+    data class RoomInfo(
+        val roomId: String,
+        val creator: String,
+        val startLevel: Int,
+        val garbageEnabled: Boolean,
+        val players: Int
+    )
     /** Оба игрока на месте — можно стартовать. */
     data class Start(val seed: Long, val startLevel: Int, val enableGarbage: Boolean = true) : PvpEvent()
 
