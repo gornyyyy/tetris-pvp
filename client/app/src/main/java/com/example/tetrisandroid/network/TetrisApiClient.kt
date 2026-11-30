@@ -33,7 +33,7 @@ class TetrisApiClient(private val context: Context) {
 
     suspend fun updateServerUrlFromGist(): Boolean = withContext(Dispatchers.IO) {
         try {
-            val gistUrl = "https://gist.githubusercontent.com/your-username/your-gist-id/raw/server-config.json"
+            val gistUrl = "https://gist.githubusercontent.com/gornyyyy/104dcee3f23a572c315e76d62297f3da/raw/8d723f05b48feb069a90a7a75519688b05dd3213/gistfile1.json"
             val request = Request.Builder().url(gistUrl).build()
             val response = client.newCall(request).execute()
 

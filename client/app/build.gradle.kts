@@ -15,10 +15,9 @@ android {
         applicationId = "com.example.tetrisandroid"
         minSdk = 24
         targetSdk = 37
-        versionCode = 8
+        versionCode = 7
         versionName = "5.0"
-        buildConfigField("String", "PVP_SERVER_URL", "\"ws://192.168.1.123:8080\"")
-
+        buildConfigField("String", "PVP_SERVER_URL", "\"wss://tetris-pvp.ru\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
