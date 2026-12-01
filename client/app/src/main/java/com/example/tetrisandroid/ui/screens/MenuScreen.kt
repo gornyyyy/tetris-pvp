@@ -24,6 +24,7 @@ import com.example.tetrisandroid.data.LayoutSettings
 import com.example.tetrisandroid.data.PatchNote
 import com.example.tetrisandroid.data.VersionHandler
 import com.example.tetrisandroid.game.GameMode
+import com.example.tetrisandroid.network.OfflineStatsManager
 import com.example.tetrisandroid.network.TetrisApiClient
 import com.example.tetrisandroid.ui.components.ModeSelector
 import com.example.tetrisandroid.ui.components.SettingsButton
@@ -39,6 +40,8 @@ import com.example.tetrisandroid.ui.dialogs.StatsDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 @Composable
 fun MenuScreen(
@@ -92,19 +95,43 @@ fun MenuScreen(
     }
 
     LaunchedEffect(Unit) {
-        val result = apiClient.getLeaderboard()
-        if (result.isSuccess) {
-            val data = result.getOrNull() ?: emptyMap()
+        while (isActive) {
+            val result = apiClient.getLeaderboard()
+            if (result.isSuccess) {
+                val data = result.getOrNull() ?: emptyMap()
 
-            android.util.Log.d("LeaderboardDebug", "Загруженные ключи: ${data.keys}")
-            android.util.Log.d("LeaderboardDebug", "Текущий selectedMode.id: ${selectedMode.id}")
-            android.util.Log.d("LeaderboardDebug", "Найдено записей для этого режима: ${data.entries.find { it.key.equals(selectedMode.id, ignoreCase = true) }?.value?.size ?: 0}")
+                android.util.Log.d("LeaderboardDebug", "Загруженные ключи: ${data.keys}")
+                android.util.Log.d("LeaderboardDebug", "Текущий selectedMode.id: ${selectedMode.id}")
+                android.util.Log.d("LeaderboardDebug", "Найдено записей для этого режима: ${data.entries.find { it.key.equals(selectedMode.id, ignoreCase = true) }?.value?.size ?: 0}")
 
-            globalLeaderboard = data
-        } else {
-            android.util.Log.e("LeaderboardDebug", "Ошибка загрузки лидерборда", result.exceptionOrNull())
+                globalLeaderboard = data
+            } else {
+                android.util.Log.e("LeaderboardDebug", "Ошибка загрузки лидерборда", result.exceptionOrNull())
+            }
+
+            // Пауза перед следующим обновлением (например, 30 секунд)
+            delay(30_000L)
         }
     }
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            val result = apiClient.getLeaderboard()
+            if (result.isSuccess) {
+                val data = result.getOrNull() ?: emptyMap()
+
+                android.util.Log.d("LeaderboardDebug", "Загруженные ключи: ${data.keys}")
+                android.util.Log.d("LeaderboardDebug", "Текущий selectedMode.id: ${selectedMode.id}")
+                android.util.Log.d("LeaderboardDebug", "Найдено записей для этого режима: ${data.entries.find { it.key.equals(selectedMode.id, ignoreCase = true) }?.value?.size ?: 0}")
+
+                globalLeaderboard = data
+            } else {
+                android.util.Log.e("LeaderboardDebug", "Ошибка загрузки лидерборда", result.exceptionOrNull())
+            }
+
+            delay(30_000L)
+        }
+    }
+
 
     DisposableEffect(Unit) {
         onDispose {
@@ -119,6 +146,57 @@ fun MenuScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         audioManager.playRandomMenuMusic()
     }
+
+
+    suspend fun syncPendingStatsSafely(username: String, isNewRegistration: Boolean = false) {
+        val offlineManager = OfflineStatsManager(context)
+        val statsStorage = GameStatsStorage(context)
+        val recordsToSync = mutableListOf<TetrisApiClient.GameStatRecord>()
+
+        // 1. Берём новые офлайн-игры из очереди
+        val pendingStats = offlineManager.getPendingStats()
+        pendingStats.forEach {
+            recordsToSync.add(TetrisApiClient.GameStatRecord(it.modeId, it.score, it.level, it.isWin))
+        }
+
+        // 2. Если очередь пуста или это новая регистрация — подтягиваем старые рекорды из SharedPreferences
+        if (recordsToSync.isEmpty() || isNewRegistration) {
+            GameMode.values().forEach { mode ->
+                val savedScores = statsStorage.getBestScores(mode.id)
+                val hasWins = statsStorage.getWins(mode.id) > 0
+                savedScores.forEachIndexed { index, record ->
+                    if (record.score > 0) {
+                        // Чтобы не дублировать записи, которые уже есть в pendingStats
+                        val alreadyInPending = recordsToSync.any {
+                            it.modeId == mode.id && it.score == record.score && it.level == record.level
+                        }
+                        if (!alreadyInPending) {
+                            recordsToSync.add(
+                                TetrisApiClient.GameStatRecord(
+                                    modeId = mode.id,
+                                    score = record.score,
+                                    level = record.level,
+                                    isWin = (index == 0 && hasWins)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        android.util.Log.d("SYNC_DEBUG", "User='$username', total records to sync=${recordsToSync.size}")
+
+        if (recordsToSync.isNotEmpty()) {
+            val syncResult = apiClient.syncStats(username, recordsToSync)
+            android.util.Log.d("SYNC_DEBUG", "Sync result: isSuccess=${syncResult.isSuccess}, err=${syncResult.exceptionOrNull()?.message}")
+
+            if (syncResult.isSuccess) {
+                offlineManager.clearPendingStats()
+            }
+        }
+    }
+
 
     Column(
         modifier = Modifier
@@ -291,8 +369,10 @@ fun MenuScreen(
                 isLoggedIn = true
                 showAuthDialog = false
 
-                if (!isNewRegistration) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                CoroutineScope(Dispatchers.IO).launch {
+                    syncPendingStatsSafely(newUsername)
+
+                    if (!isNewRegistration) {
                         val result = apiClient.getStats(newUsername)
                         if (result.isSuccess) {
                             val stats = result.getOrNull() ?: emptyList()
@@ -307,6 +387,7 @@ fun MenuScreen(
             onDismiss = { showAuthDialog = false }
         )
     }
+
 
     if (showStatsDialog) {
         StatsDialog(
@@ -324,8 +405,14 @@ fun MenuScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        gameSettings.clearAuth()
-                        statsStorage.resetAllStats()
+                        if (gameSettings.username != "") {
+                            statsStorage.resetAllStats()
+                            gameSettings.clearAuth()
+                        }
+                        else {
+                            statsStorage.resetAllStats()
+                            gameSettings.clearAuth()
+                        }
                         isLoggedIn = false
                         showLogoutDialog = false
                     }

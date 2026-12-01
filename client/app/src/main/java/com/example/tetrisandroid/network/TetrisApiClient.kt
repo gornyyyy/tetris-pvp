@@ -1,6 +1,7 @@
 package com.example.tetrisandroid.network
 
 import android.content.Context
+import android.util.Log
 import com.example.tetrisandroid.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,7 +12,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
-import android.util.Log
 
 class TetrisApiClient(private val context: Context) {
     private val client = OkHttpClient.Builder()
@@ -22,23 +22,33 @@ class TetrisApiClient(private val context: Context) {
     private val prefs = context.getSharedPreferences("server_config", Context.MODE_PRIVATE)
 
     private fun getBaseUrl(): String {
+        val tag = "TetrisApi_getBaseUrl"
         val cachedUrl = prefs.getString("cached_server_url", null)
-        return cachedUrl ?: BuildConfig.PVP_SERVER_URL.replace("ws://", "http://").replace("wss://", "https://")
+        val resultUrl = cachedUrl ?: BuildConfig.PVP_SERVER_URL.replace("ws://", "http://").replace("wss://", "https://")
+        Log.d(tag, "Resolved base URL: $resultUrl (from cache: ${cachedUrl != null})")
+        return resultUrl
     }
 
     fun getWsUrl(): String {
+        val tag = "TetrisApi_getWsUrl"
         val cachedWsUrl = prefs.getString("cached_ws_url", null)
-        return cachedWsUrl ?: BuildConfig.PVP_SERVER_URL
+        val resultUrl = cachedWsUrl ?: BuildConfig.PVP_SERVER_URL
+        Log.d(tag, "Resolved WS URL: $resultUrl (from cache: ${cachedWsUrl != null})")
+        return resultUrl
     }
 
     suspend fun updateServerUrlFromGist(): Boolean = withContext(Dispatchers.IO) {
+        val tag = "TetrisApi_updateGist"
+        Log.d(tag, "Starting server config update from Gist")
         try {
             val gistUrl = "https://gist.githubusercontent.com/gornyyyy/104dcee3f23a572c315e76d62297f3da/raw/8d723f05b48feb069a90a7a75519688b05dd3213/gistfile1.json"
             val request = Request.Builder().url(gistUrl).build()
             val response = client.newCall(request).execute()
 
+            Log.d(tag, "Gist response code: ${response.code}")
             if (response.isSuccessful) {
-                val json = JSONObject(response.body?.string() ?: "")
+                val bodyStr = response.body?.string() ?: ""
+                val json = JSONObject(bodyStr)
                 val serverUrl = json.optString("server_url", "")
                 val wsUrl = json.optString("ws_url", "")
 
@@ -48,42 +58,76 @@ class TetrisApiClient(private val context: Context) {
                         if (wsUrl.isNotEmpty()) putString("cached_ws_url", wsUrl)
                         apply()
                     }
+                    Log.i(tag, "Successfully updated URLs -> server_url: '$serverUrl', ws_url: '$wsUrl'")
                     return@withContext true
+                } else {
+                    Log.w(tag, "Gist JSON contained empty URLs")
                 }
+            } else {
+                Log.w(tag, "Failed to fetch Gist. HTTP code: ${response.code}")
             }
             false
         } catch (e: Exception) {
+            Log.e(tag, "Exception while updating URLs from Gist", e)
             false
         }
     }
 
     suspend fun register(username: String, password: String): Result<String> = withContext(Dispatchers.IO) {
+        val tag = "TetrisApi_register"
+        Log.d(tag, "Attempting registration for user: '$username'")
         try {
             val json = JSONObject().put("username", username).put("password", password).toString()
-            val request = Request.Builder().url("${getBaseUrl()}/api/register")
+            val url = "${getBaseUrl()}/api/register"
+            val request = Request.Builder().url(url)
                 .post(json.toRequestBody("application/json".toMediaType())).build()
             val response = client.newCall(request).execute()
-            if (response.isSuccessful) Result.success("Success")
-            else Result.failure(Exception(JSONObject(response.body?.string() ?: "").optString("error", "Unknown error")))
-        } catch (e: Exception) { Result.failure(e) }
+
+            val responseBody = response.body?.string() ?: ""
+            if (response.isSuccessful) {
+                Log.i(tag, "User '$username' registered successfully (code: ${response.code})")
+                Result.success("Success")
+            } else {
+                val errorMsg = JSONObject(responseBody).optString("error", "Unknown error")
+                Log.w(tag, "Registration failed for '$username' (code: ${response.code}): $errorMsg")
+                Result.failure(Exception(errorMsg))
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Exception during registration for '$username'", e)
+            Result.failure(e)
+        }
     }
 
     suspend fun login(username: String, password: String): Result<String> = withContext(Dispatchers.IO) {
+        val tag = "TetrisApi_login"
+        Log.d(tag, "Attempting login for user: '$username'")
         try {
             val json = JSONObject().put("username", username).put("password", password).toString()
-            val request = Request.Builder().url("${getBaseUrl()}/api/login")
+            val url = "${getBaseUrl()}/api/login"
+            val request = Request.Builder().url(url)
                 .post(json.toRequestBody("application/json".toMediaType())).build()
             val response = client.newCall(request).execute()
+
+            val responseBody = response.body?.string() ?: ""
             if (response.isSuccessful) {
-                val body = JSONObject(response.body?.string() ?: "")
-                Result.success(body.optString("username"))
+                val body = JSONObject(responseBody)
+                val loggedUser = body.optString("username")
+                Log.i(tag, "Login successful for user: '$loggedUser' (code: ${response.code})")
+                Result.success(loggedUser)
             } else {
-                Result.failure(Exception(JSONObject(response.body?.string() ?: "").optString("error", "Invalid credentials")))
+                val errorMsg = JSONObject(responseBody).optString("error", "Invalid credentials")
+                Log.w(tag, "Login failed for '$username' (code: ${response.code}): $errorMsg")
+                Result.failure(Exception(errorMsg))
             }
-        } catch (e: Exception) { Result.failure(e) }
+        } catch (e: Exception) {
+            Log.e(tag, "Exception during login for '$username'", e)
+            Result.failure(e)
+        }
     }
 
     suspend fun syncStats(username: String, stats: List<GameStatRecord>): Result<Unit> = withContext(Dispatchers.IO) {
+        val tag = "TetrisApi_syncStats"
+        Log.d(tag, "Syncing ${stats.size} stat records for user: '$username'")
         try {
             val jsonArray = JSONArray()
             stats.forEach { s ->
@@ -95,19 +139,35 @@ class TetrisApiClient(private val context: Context) {
                 })
             }
             val json = JSONObject().put("username", username).put("stats", jsonArray).toString()
-            val request = Request.Builder().url("${getBaseUrl()}/api/sync_stats")
+            val url = "${getBaseUrl()}/api/sync_stats"
+            val request = Request.Builder().url(url)
                 .post(json.toRequestBody("application/json".toMediaType())).build()
             val response = client.newCall(request).execute()
-            if (response.isSuccessful) Result.success(Unit) else Result.failure(Exception("Sync failed"))
-        } catch (e: Exception) { Result.failure(e) }
+
+            if (response.isSuccessful) {
+                Log.i(tag, "Stats synced successfully for '$username' (code: ${response.code})")
+                Result.success(Unit)
+            } else {
+                Log.w(tag, "Failed to sync stats for '$username' (code: ${response.code})")
+                Result.failure(Exception("Sync failed"))
+            }
+        } catch (e: Exception) {
+            Log.e(tag, "Exception while syncing stats for '$username'", e)
+            Result.failure(e)
+        }
     }
 
     suspend fun getStats(username: String): Result<List<GameStatRecord>> = withContext(Dispatchers.IO) {
+        val tag = "TetrisApi_getStats"
+        Log.d(tag, "Fetching stats for user: '$username'")
         try {
-            val request = Request.Builder().url("${getBaseUrl()}/api/stats/$username").build()
+            val url = "${getBaseUrl()}/api/stats/$username"
+            val request = Request.Builder().url(url).build()
             val response = client.newCall(request).execute()
+
+            val responseBody = response.body?.string() ?: ""
             if (response.isSuccessful) {
-                val body = JSONObject(response.body?.string() ?: "")
+                val body = JSONObject(responseBody)
                 val statsArray = body.optJSONArray("stats") ?: JSONArray()
                 val stats = mutableListOf<GameStatRecord>()
                 for (i in 0 until statsArray.length()) {
@@ -119,11 +179,16 @@ class TetrisApiClient(private val context: Context) {
                         isWin = obj.optBoolean("is_win", false)
                     ))
                 }
+                Log.i(tag, "Fetched ${stats.size} stat records for '$username' (code: ${response.code})")
                 Result.success(stats)
             } else {
+                Log.w(tag, "Failed to fetch stats for '$username' (code: ${response.code})")
                 Result.failure(Exception("Failed to get stats"))
             }
-        } catch (e: Exception) { Result.failure(e) }
+        } catch (e: Exception) {
+            Log.e(tag, "Exception while fetching stats for '$username'", e)
+            Result.failure(e)
+        }
     }
 
     private val TAG = "LeaderboardAPI"

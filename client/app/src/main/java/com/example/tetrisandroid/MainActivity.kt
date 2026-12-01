@@ -1,6 +1,7 @@
 package com.example.tetrisandroid
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
                     if (savedVersion != -1 && savedVersion < currentVersion) {
                         if (currentVersion > 7) {
                             gameSettings.clearAuth()
+                            Log.d("UsernameAfterReset", gameSettings.username)
                         }
                         updateNotes = getUpdateNotes(savedVersion, currentVersion)
                         updateRecords = versionHandler.getOldRecords(statsStorage)

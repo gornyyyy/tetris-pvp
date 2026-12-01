@@ -16,11 +16,11 @@ const PORT = process.env.PORT || 8080;
 const pool = mysql.createPool({
     host: 'localhost',
     user: 'tetris_user',
-    password: '6688',
+    password: '',
     database: 'tetris-pvp',
     waitForConnections: true,
     connectionLimit: 10,
-    allowPublicKeyRetrieval: true
+    allowPublicKeyRetrieval: truea
 });
 
 const app = express();
