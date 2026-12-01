@@ -16,15 +16,18 @@ const PORT = process.env.PORT || 8080;
 const pool = mysql.createPool({
     host: 'localhost',
     user: 'tetris_user',
-    password: '',
+    password: '6688',
     database: 'tetris-pvp',
     waitForConnections: true,
     connectionLimit: 10,
-    allowPublicKeyRetrieval: truea
+    allowPublicKeyRetrieval: true
 });
 
 const app = express();
 app.use(express.json());
+
+const path = require('path');
+app.use(express.static(path.join(__dirname, 'public')));
 
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server, maxPayload: MAX_PAYLOAD_BYTES });
@@ -144,6 +147,16 @@ function handleLeave(ws) {
 }
 
 // ================= REST API (Авторизация и Статистика) =================
+
+app.get('/download', (req, res) => {
+    const apkPath = path.join(__dirname, 'public', 'downloads', 'tetris.apk');
+    res.download(apkPath, 'tetris-pvp.apk', (err) => {
+        if (err) {
+            logErr('APK download failed:', err);
+            if (!res.headersSent) res.status(404).send('APK not found');
+        }
+    });
+});
 
 app.post('/api/register', async (req, res) => {
     const { username, password } = req.body;

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tetris PvP — Таблица лидеров</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0D1B2A;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(65, 90, 119, 0.35), transparent 60%),
+                radial-gradient(circle at 50% 100%, rgba(34, 211, 238, 0.06), transparent 50%),
+                linear-gradient(rgba(119, 141, 169, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(119, 141, 169, 0.07) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            color: #FFFFFF;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: rgba(27, 38, 59, 0.85);
+            border: 1px solid rgba(119, 141, 169, 0.25);
+            border-radius: 24px;
+            padding: 32px 24px;
+            max-width: 520px;
+            width: 100%;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .back-link {
+            color: #778DA9;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: #FFFFFF; }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #FFFFFF 20%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            background: #0D1B2A;
+            border: 1px solid rgba(119, 141, 169, 0.25);
+            color: #778DA9;
+            padding: 10px 8px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .tab:hover {
+            background: #415A77;
+            color: #FFFFFF;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(65, 90, 119, 0.45));
+            border-color: #22d3ee;
+            color: #22d3ee;
+            box-shadow: 0 4px 14px rgba(34, 211, 238, 0.18);
+        }
+        .list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 240px;
+        }
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(13, 27, 42, 0.65);
+            border: 1px solid rgba(119, 141, 169, 0.18);
+            padding: 12px 16px;
+            border-radius: 14px;
+            transition: transform 0.15s;
+        }
+        .row.top-1 {
+            border-color: rgba(255, 215, 0, 0.55);
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.12), rgba(13, 27, 42, 0.7));
+            box-shadow: 0 4px 16px rgba(255, 215, 0, 0.08);
+        }
+        .row.top-2 { border-color: rgba(208, 188, 255, 0.35); }
+        .row.top-3 { border-color: rgba(200, 107, 74, 0.45); }
+        .player {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .rank {
+            width: 26px;
+            text-align: center;
+            font-weight: 800;
+            color: #778DA9;
+            font-size: 0.95rem;
+        }
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .username {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #FFFFFF;
+        }
+        .sub-stats {
+            font-size: 0.78rem;
+            color: #778DA9;
+        }
+        .win-badge {
+            color: #FFD700;
+            font-weight: 600;
+        }
+        .score {
+            font-weight: 800;
+            font-size: 1rem;
+            color: #4ade80;
+            font-variant-numeric: tabular-nums;
+        }
+        .status {
+            text-align: center;
+            color: #778DA9;
+            padding: 60px 0;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="top-bar">
+            <a href="/" class="back-link">← На главную</a>
+        </div>
+        <h1>🏆 Таблица лидеров</h1>
+
+        <div class="tabs" id="tabs">
+            <button class="tab active" data-mode="CLASSIC">Классика</button>
+            <button class="tab" data-mode="FAST">Фаст</button>
+            <button class="tab" data-mode="FINISH">Финиш</button>
+        </div>
+
+        <div class="list" id="list">
+            <div class="status">Загрузка рекордов...</div>
+        </div>
+    </div>
+
+    <script>
+        const listEl = document.getElementById('list');
+        const tabsEl = document.getElementById('tabs');
+        let leaderboardData = {};
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function renderMode(mode) {
+            const players = leaderboardData[mode] || [];
+
+            if (players.length === 0) {
+                listEl.innerHTML = '<div class="status">Пока нет рекордов в этом режиме</div>';
+                return;
+            }
+
+            listEl.innerHTML = players.map((item, idx) => {
+                const rank = idx + 1;
+                const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+                const topClass = rank <= 3 ? `top-${rank}` : '';
+                const winText = item.is_win ? ' · <span class="win-badge">★ Победа</span>' : '';
+
+                return `
+                    <div class="row ${topClass}">
+                        <div class="player">
+                            <span class="rank">${medal}</span>
+                            <div class="player-info">
+                                <span class="username">${escapeHtml(String(item.username))}</span>
+                                <span class="sub-stats">Уровень: ${item.lvl}${winText}</span>
+                            </div>
+                        </div>
+                        <span class="score">${Number(item.score).toLocaleString('ru-RU')}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        tabsEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('.tab');
+            if (!btn) return;
+
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            renderMode(btn.dataset.mode);
+        });
+
+        async function loadLeaderboard() {
+            try {
+                const res = await fetch('/api/leaderboard');
+                const data = await res.json();
+
+                if (!data.success || !data.leaderboard) {
+                    throw new Error('Invalid response');
+                }
+
+                leaderboardData = data.leaderboard;
+                renderMode('CLASSIC');
+            } catch (err) {
+                listEl.innerHTML = '<div class="status">Не удалось загрузить таблицу лидеров</div>';
+            }
+        }
+
+        loadLeaderboard();
+    </script>
+</body>
+</html>
