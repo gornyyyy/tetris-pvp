@@ -71,6 +71,9 @@ class MainActivity : ComponentActivity() {
                     val currentVersion = BuildConfig.VERSION_CODE
 
                     if (savedVersion != -1 && savedVersion < currentVersion) {
+                        if (currentVersion > 7) {
+                            gameSettings.clearAuth()
+                        }
                         updateNotes = getUpdateNotes(savedVersion, currentVersion)
                         updateRecords = versionHandler.getOldRecords(statsStorage)
                     } else {

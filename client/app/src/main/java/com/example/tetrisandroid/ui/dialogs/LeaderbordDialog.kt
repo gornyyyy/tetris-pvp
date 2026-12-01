@@ -1,9 +1,11 @@
 package com.example.tetrisandroid.ui.dialogs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.tetrisandroid.game.GameMode
 import com.example.tetrisandroid.network.TetrisApiClient
@@ -35,10 +38,15 @@ fun LeaderboardDialog(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .background(bg, RoundedCornerShape(16.dp))
-                .padding(20.dp)
+                .padding(10.dp)
         ) {
             Column {
-                Text("ЛИДЕРБОРД: ${mode.displayName}", color = txt, style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    text = "ЛИДЕРБОРД: ${mode.displayName}",
+                    color = txt,
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Column(
@@ -73,6 +81,7 @@ fun LeaderboardDialog(
                                     color = txt,
                                     style = MaterialTheme.typography.bodyLarge,
                                     maxLines = 1,
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp),
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).padding(end = 8.dp)
                                 )

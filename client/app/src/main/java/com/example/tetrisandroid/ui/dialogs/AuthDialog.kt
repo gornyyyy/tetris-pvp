@@ -53,6 +53,25 @@ fun AuthDialog(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    suspend fun syncPendingStatsSafely(username: String) {
+        val offlineManager = OfflineStatsManager(context)
+        val pendingStats = offlineManager.getPendingStats()
+        android.util.Log.d("SYNC_DEBUG", "User='$username', pending count=${pendingStats.size}")
+
+        if (pendingStats.isNotEmpty()) {
+            val records = pendingStats.map {
+                TetrisApiClient.GameStatRecord(it.modeId, it.score, it.level, it.isWin)
+            }
+            val syncResult = apiClient.syncStats(username, records)
+            android.util.Log.d("SYNC_DEBUG", "Sync result: isSuccess=${syncResult.isSuccess}, err=${syncResult.exceptionOrNull()?.message}")
+
+            if (syncResult.isSuccess) {
+                offlineManager.clearPendingStats()
+            }
+        }
+    }
+
+
     Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Box(
             modifier = Modifier
@@ -160,7 +179,6 @@ fun AuthDialog(
                     )
                 }
 
-                // Сообщение об ошибке
                 if (errorMessage != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -194,19 +212,11 @@ fun AuthDialog(
                             if (isRegistering) {
                                 val regResult = apiClient.register(username, password)
                                 if (regResult.isSuccess) {
-                                    val offlineManager = OfflineStatsManager(context)
-                                    val pendingStats = offlineManager.getPendingStats()
-                                    if (pendingStats.isNotEmpty()) {
-                                        val records = pendingStats.map {
-                                            TetrisApiClient.GameStatRecord(it.modeId, it.score, it.level, it.isWin)
-                                        }
-                                        apiClient.syncStats(username, records)
-                                        offlineManager.clearPendingStats()
-                                    }
-
                                     val loginResult = apiClient.login(username, password)
                                     if (loginResult.isSuccess) {
-                                        onLoggedIn(loginResult.getOrNull() ?: username, true)
+                                        val actualUser = loginResult.getOrNull() ?: username
+                                        syncPendingStatsSafely(actualUser)
+                                        onLoggedIn(actualUser, true)
                                     }
                                 } else {
                                     errorMessage = regResult.exceptionOrNull()?.message ?: "Ошибка регистрации"
@@ -214,7 +224,9 @@ fun AuthDialog(
                             } else {
                                 val loginResult = apiClient.login(username, password)
                                 if (loginResult.isSuccess) {
-                                    onLoggedIn(loginResult.getOrNull() ?: username, false)
+                                    val actualUser = loginResult.getOrNull() ?: username
+                                    syncPendingStatsSafely(actualUser)
+                                    onLoggedIn(actualUser, false)
                                 } else {
                                     errorMessage = loginResult.exceptionOrNull()?.message ?: "Неверный логин или пароль"
                                 }

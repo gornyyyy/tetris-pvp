@@ -7,7 +7,6 @@ import kotlinx.coroutines.withContext
 class OfflineStatsManager(context: Context) {
     private val prefs = context.getSharedPreferences("offline_stats", Context.MODE_PRIVATE)
 
-    // Храним неотправленные записи как JSON массив
     fun savePendingStat(modeId: String, score: Int, level: Int, isWin: Boolean) {
         val currentList = getPendingStats().toMutableList()
         currentList.add(PendingStat(modeId, score, level, isWin, System.currentTimeMillis()))

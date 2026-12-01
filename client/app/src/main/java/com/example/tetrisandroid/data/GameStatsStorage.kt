@@ -2,9 +2,12 @@ package com.example.tetrisandroid.data
 
 import android.content.Context
 import com.example.tetrisandroid.game.GameMode
+import com.example.tetrisandroid.network.OfflineStatsManager
 
 class GameStatsStorage(context: Context) {
     private val prefs = context.getSharedPreferences("tetris_stats", Context.MODE_PRIVATE)
+    private val offlineManager = OfflineStatsManager(context)
+    private val gameSettings = GameSettings(context)
 
     /** Связка счёта и уровня для одного игрового сеанса */
     data class GameRecord(val score: Int, val level: Int)
@@ -88,13 +91,16 @@ class GameStatsStorage(context: Context) {
             editor.putInt("${modeId}_best_level", top10[0].level)
         }
 
-        // 3. Обновляем общую статистику
         editor.putInt("${modeId}_games", getGamesPlayed(modeId) + 1)
         editor.putInt("${modeId}_lines", getTotalLines(modeId) + lines)
         if (won) editor.putInt("${modeId}_wins", getWins(modeId) + 1)
         editor.apply()
 
         saveGlobalBest(score, level)
+
+        if (gameSettings.username.isEmpty()) {
+            offlineManager.savePendingStat(modeId, score, level, won)
+        }
     }
 
     /** Сброс всей статистики (например, при обновлении). */
