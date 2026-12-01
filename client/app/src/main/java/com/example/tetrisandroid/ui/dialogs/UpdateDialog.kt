@@ -98,7 +98,7 @@ fun UpdateDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Ваши рекорды сохранены. Продолжайте играть, побеждайте друзей и т.д.!",
+                    text = "Ваши рекорды УДАЛЕНЫ). Но продолжайте играть, побеждайте друзей и т.д.!",
                     color = txt,
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center
@@ -115,7 +115,7 @@ fun UpdateDialog(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
-                    Text("Лютейший хайп 🤟", style = MaterialTheme.typography.titleMedium)
+                    Text("Крутейший хайп 🤟", style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

@@ -109,7 +109,6 @@ fun MenuScreen(
                 android.util.Log.e("LeaderboardDebug", "Ошибка загрузки лидерборда", result.exceptionOrNull())
             }
 
-            // Пауза перед следующим обновлением (например, 30 секунд)
             delay(30_000L)
         }
     }
@@ -276,6 +275,7 @@ fun MenuScreen(
             onAudioSettingsChanged = { audioManager.updateMusicVolume() },
             onOpenLayoutEditor = {
                 showSettings = false
+
                 showLayoutEditor = true
             },
             onClose = { showSettings = false }
@@ -305,60 +305,61 @@ fun MenuScreen(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-            .padding(bottom = 20.dp),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        if (isLoggedIn) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+    if (!showLayoutEditor) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .padding(bottom = 20.dp),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            if (isLoggedIn) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Button(
+                        onClick = { showStatsDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = buttonColor,
+                            contentColor = textColor
+                        ),
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.height(52.dp)
+                    ) {
+                        Text(
+                            text = "Профиль: ${gameSettings.username}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    TextButton(
+                        onClick = { showLogoutDialog = true }
+                    ) {
+                        Text("Выйти из аккаунта", color = mutedColor)
+                    }
+                }
+            } else {
                 Button(
-                    onClick = { showStatsDialog = true },
+                    onClick = { showAuthDialog = true },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = buttonColor,
                         contentColor = textColor
                     ),
                     shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.height(52.dp)
+                    modifier = Modifier
+                        .padding(bottom = 12.dp)
+                        .height(52.dp)
                 ) {
                     Text(
-                        text = "Профиль: ${gameSettings.username}",
+                        text = "Вход / Регистрация",
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                TextButton(
-                    onClick = { showLogoutDialog = true }
-                ) {
-                    Text("Выйти из аккаунта", color = mutedColor)
-                }
-            }
-        } else {
-            Button(
-                onClick = { showAuthDialog = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor,
-                    contentColor = textColor
-                ),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier
-                    .padding(bottom = 12.dp)
-                    .height(52.dp)
-            ) {
-                Text(
-                    text = "Вход / Регистрация",
-                    style = MaterialTheme.typography.titleMedium
-                )
             }
         }
     }
-
 
     if (showAuthDialog) {
         AuthDialog(

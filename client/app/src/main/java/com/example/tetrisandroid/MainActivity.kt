@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         updateNotes = getUpdateNotes(savedVersion, currentVersion)
                         updateRecords = versionHandler.getOldRecords(statsStorage)
                     } else {
+                        updateNotes = getUpdateNotes(4, currentVersion)
                         versionHandler.saveCurrentVersionIfFirstRun()
                     }
                 }
